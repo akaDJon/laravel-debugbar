@@ -867,21 +867,25 @@ class LaravelDebugbar extends DebugBar
             return $response;
         }
 
-        try {
-            // Collect + store data, only inject the ID in theheaders
-            $this->sendDataInHeaders(true);
-        } catch (Exception $e) {
-            $app['log']->error('Debugbar exception: ' . $e->getMessage());
-        }
-
         // Check if it's safe to inject the Debugbar
-        if (
-            $app['config']->get('debugbar.inject', true)
+        $canInjectDebugbar = $app['config']->get('debugbar.inject', true)
             && str_contains($response->headers->get('Content-Type', 'text/html'), 'html')
             && !$this->isJsonRequest($request, $response)
             && $response->getContent() !== false
-            && in_array($request->getRequestFormat(), [null, 'html'], true)
-        ) {
+            && in_array($request->getRequestFormat(), [null, 'html'], true);
+
+        // Send data in headers only for AJAX and other non-HTML responses:
+        // for HTML pages the dataset is already embedded inline by injectDebugbar(),
+        // and duplicating it in headers can exceed the web-server header buffer.
+        if (!$canInjectDebugbar) {
+            try {
+                $this->sendDataInHeaders(true);
+            } catch (Exception $e) {
+                $app['log']->error('Debugbar exception: ' . $e->getMessage());
+            }
+        }
+
+        if ($canInjectDebugbar) {
             try {
                 $this->injectDebugbar($response);
             } catch (Exception $e) {
