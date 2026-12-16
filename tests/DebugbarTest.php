@@ -35,8 +35,9 @@ class DebugbarTest extends TestCase
         $crawler = $this->call('GET', 'web/plain');
 
         static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertTrue(Str::contains($crawler->content(), 'addDataSet'));
         static::assertEquals(200, $crawler->getStatusCode());
-        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertFalse($crawler->headers->has('phpdebugbar-id'));
     }
 
     public function testItInjectsOnEmptyResponse()
@@ -44,8 +45,9 @@ class DebugbarTest extends TestCase
         $crawler = $this->call('GET', 'web/empty');
 
         static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertTrue(Str::contains($crawler->content(), 'addDataSet'));
         static::assertEquals(200, $crawler->getStatusCode());
-        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertFalse($crawler->headers->has('phpdebugbar-id'));
     }
 
     public function testItInjectsOnNullyResponse()
@@ -53,8 +55,9 @@ class DebugbarTest extends TestCase
         $crawler = $this->call('GET', 'web/null');
 
         static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertTrue(Str::contains($crawler->content(), 'addDataSet'));
         static::assertEquals(200, $crawler->getStatusCode());
-        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertFalse($crawler->headers->has('phpdebugbar-id'));
     }
 
     public function testItInjectsOnHtml()
@@ -62,8 +65,9 @@ class DebugbarTest extends TestCase
         $crawler = $this->call('GET', 'web/html');
 
         static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertTrue(Str::contains($crawler->content(), 'addDataSet'));
         static::assertEquals(200, $crawler->getStatusCode());
-        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertFalse($crawler->headers->has('phpdebugbar-id'));
     }
 
     public function testItDoesntInjectOnJson()
@@ -103,6 +107,18 @@ class DebugbarTest extends TestCase
         ]);
 
         static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertTrue(Str::contains($crawler->content(), 'addDataSet'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertFalse($crawler->headers->has('phpdebugbar-id'));
+    }
+
+    public function testItSendsDataInHeadersForAjaxHtmlRequest()
+    {
+        $crawler = $this->get('web/html', [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        static::assertFalse(Str::contains($crawler->content(), 'debugbar'));
         static::assertEquals(200, $crawler->getStatusCode());
         static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }

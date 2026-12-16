@@ -210,6 +210,29 @@ class QueryCollectorTest extends TestCase
         });
     }
 
+    public function testItMasksSessionUpdatePayload(): void
+    {
+        $this->app['config']->set('session.table', 'sessions');
+
+        debugbar()->boot();
+
+        /** @var \Fruitcake\LaravelDebugbar\DataCollector\QueryCollector $collector */
+        $collector = debugbar()->getCollector('queries');
+        $collector->addQuery(new QueryExecuted(
+            'update `sessions` set `payload` = ? where `id` = ?',
+            ['serialized-_dump', 'session-id'],
+            0,
+            $this->app['db']->connection(),
+        ));
+
+        tap(Arr::first($collector->collect()['statements']), function (array $statement) {
+            $mask = '"..." (hidden because of _dump)';
+            $this->assertSame([$mask, 'session-id'], $statement['params']);
+            $this->assertStringContainsString($mask, $statement['sql']);
+            $this->assertStringNotContainsString('serialized-_dump', $statement['sql']);
+        });
+    }
+
     public function testFindingCorrectPathForView()
     {
         debugbar()->boot();

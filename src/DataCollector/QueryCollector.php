@@ -472,6 +472,24 @@ class QueryCollector extends DataCollector implements Renderable, AssetProvider,
         $totalMemory = 0;
         $queries = $this->queries;
 
+        // IWAmod >>>
+        // убираем из вывода db запрос обновления сессии, потому что в нем лежит тяжелый _dump
+        $q = 'update `' . config('session.table') . '` set `payload` = ';
+        $mask = '"..." (hidden because of _dump)';
+        foreach ($queries as $key => $query) {
+            if (
+                isset($query['query'])
+                && is_string($query['query'])
+                && str_starts_with($query['query'], $q)
+            ) {
+                $queries[$key]['query'] = $q . $mask;
+                if (isset($queries[$key]['bindings']) && is_array($queries[$key]['bindings'])) {
+                    $queries[$key]['bindings'][0] = $mask;
+                }
+            }
+        }
+        // <<< IWAmod
+
         $statements = [];
         $explain = (new Explain());
         foreach ($queries as $query) {
