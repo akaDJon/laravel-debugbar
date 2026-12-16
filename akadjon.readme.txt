@@ -1,0 +1,6 @@
+## установка мастера на начальный комит
+git checkout master
+git reset --hard upstream/v4.4.5
+
+## обновить с upstream
+git pull upstream tag <tag_name>
