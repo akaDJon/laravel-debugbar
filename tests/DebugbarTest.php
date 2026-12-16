@@ -1,18 +1,20 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\LaravelDebugbar;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Routing\Router;
+namespace Fruitcake\LaravelDebugbar\Tests;
+
+use Fruitcake\LaravelDebugbar\LaravelDebugbar;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class DebugbarTest extends TestCase
 {
     /**
      * Define environment setup.
      *
-     * @param  \Illuminate\Foundation\Application $app
+     * @param \Illuminate\Foundation\Application $app
      *
      * @return void
      */
@@ -22,10 +24,9 @@ class DebugbarTest extends TestCase
 
         // Force the Debugbar to Enable on test/cli applications
         $app->resolving(LaravelDebugbar::class, function ($debugbar) {
-                $refObject = new \ReflectionObject($debugbar);
-                $refProperty = $refObject->getProperty('enabled');
-                $refProperty->setAccessible(true);
-                $refProperty->setValue($debugbar, true);
+            $refObject = new \ReflectionObject($debugbar);
+            $refProperty = $refObject->getProperty('enabled');
+            $refProperty->setValue($debugbar, true);
         });
     }
 
@@ -33,58 +34,54 @@ class DebugbarTest extends TestCase
     {
         $crawler = $this->call('GET', 'web/plain');
 
-        $this->assertTrue(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertTrue(Str::contains($crawler->content(), 'addDataSet'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertFalse($crawler->headers->has('phpdebugbar-id'));
+        static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
     public function testItInjectsOnEmptyResponse()
     {
         $crawler = $this->call('GET', 'web/empty');
 
-        $this->assertTrue(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertTrue(Str::contains($crawler->content(), 'addDataSet'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertFalse($crawler->headers->has('phpdebugbar-id'));
+        static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
     public function testItInjectsOnNullyResponse()
     {
         $crawler = $this->call('GET', 'web/null');
 
-        $this->assertTrue(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertTrue(Str::contains($crawler->content(), 'addDataSet'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertFalse($crawler->headers->has('phpdebugbar-id'));
+        static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
     public function testItInjectsOnHtml()
     {
         $crawler = $this->call('GET', 'web/html');
 
-        $this->assertTrue(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertTrue(Str::contains($crawler->content(), 'addDataSet'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertFalse($crawler->headers->has('phpdebugbar-id'));
+        static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
     public function testItDoesntInjectOnJson()
     {
         $crawler = $this->call('GET', 'api/ping');
 
-        $this->assertFalse(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertFalse(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
     public function testItDoesntInjectOnJsonLookingString()
     {
         $crawler = $this->call('GET', 'web/fakejson');
 
-        $this->assertFalse(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertFalse(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
     public function testItDoesntInjectsOnHxRequestWithHxTarget()
@@ -94,9 +91,9 @@ class DebugbarTest extends TestCase
             'Hx-Target' => 'main',
         ]);
 
-        $this->assertFalse(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertFalse(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
     public function testItInjectsOnHxRequestWithoutHxTarget()
@@ -105,20 +102,100 @@ class DebugbarTest extends TestCase
             'Hx-Request' => 'true',
         ]);
 
-        $this->assertTrue(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertTrue(Str::contains($crawler->content(), 'addDataSet'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertFalse($crawler->headers->has('phpdebugbar-id'));
+        static::assertTrue(Str::contains($crawler->content(), 'debugbar'));
+        static::assertEquals(200, $crawler->getStatusCode());
+        static::assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
     }
 
-    public function testItSendsDataInHeadersForAjaxHtmlRequest()
+    public function testItStoresRequestCorrelationIdFromHeader()
     {
-        $crawler = $this->get('web/html', [
-            'X-Requested-With' => 'XMLHttpRequest',
-        ]);
+        $meta = $this->collectMetaDataForRequest(
+            Request::create('web/html', 'GET', server: ['HTTP_PHPDEBUGBAR_REQUEST_ID' => 'abc-123_x.1'])
+        );
 
-        $this->assertFalse(Str::contains($crawler->content(), 'debugbar'));
-        $this->assertEquals(200, $crawler->getStatusCode());
-        $this->assertNotEmpty($crawler->headers->get('phpdebugbar-id'));
+        static::assertSame('abc-123_x.1', $meta['rid']);
+    }
+
+    public function testItSanitizesRequestCorrelationId()
+    {
+        $meta = $this->collectMetaDataForRequest(
+            Request::create('web/html', 'GET', server: ['HTTP_PHPDEBUGBAR_REQUEST_ID' => 'a*b/c<>d'])
+        );
+
+        static::assertSame('abcd', $meta['rid']);
+    }
+
+    public function testItTruncatesRequestCorrelationId()
+    {
+        $meta = $this->collectMetaDataForRequest(
+            Request::create('web/html', 'GET', server: ['HTTP_PHPDEBUGBAR_REQUEST_ID' => str_repeat('a', 100)])
+        );
+
+        static::assertSame(str_repeat('a', 64), $meta['rid']);
+    }
+
+    public function testItOmitsRequestCorrelationIdWhenAbsent()
+    {
+        $meta = $this->collectMetaDataForRequest(Request::create('web/html', 'GET'));
+
+        static::assertArrayNotHasKey('rid', $meta);
+    }
+
+    public function testIsStorageOpenReturnsFalseForEmptyClientIp()
+    {
+        $this->app['config']->set('debugbar.storage.open', null);
+        $this->resetStorageOpen();
+
+        $request = Request::create('web/html', 'GET', server: ['REMOTE_ADDR' => '']);
+
+        /** @var LaravelDebugbar $debugbar */
+        $debugbar = $this->app->make(LaravelDebugbar::class);
+
+        static::assertSame('', $request->getClientIp());
+        static::assertFalse($debugbar->isStorageOpen($request));
+    }
+
+    public static function storageOpenIpProvider(): array
+    {
+        return [
+            ['127.0.0.1', true],
+            ['127.0.1.1', true],
+            ['::1', true],
+            ['::ffff:127.0.0.1', true],
+            ['172.17.0.1', true],
+            ['192.168.1.10', true],
+            ['10.0.0.1', true],
+            ['fd00::1', true],
+            ['169.254.1.1', false],
+            ['0.0.0.1', false],
+            ['240.0.0.1', false],
+            ['::ffff:8.8.8.8', false],
+            ['::ffff:192.168.1.10', false],
+            ['8.8.8.8', false],
+            ['2001:db8::1', false],
+        ];
+    }
+
+    #[DataProvider('storageOpenIpProvider')]
+    public function testIsStorageOpenOnlyAllowsLocalAndPrivateIpsByDefault(string $ip, bool $expected)
+    {
+        $this->app['config']->set('debugbar.storage.open', null);
+        $this->resetStorageOpen();
+
+        $request = Request::create('web/html', 'GET', server: ['REMOTE_ADDR' => $ip]);
+
+        /** @var LaravelDebugbar $debugbar */
+        $debugbar = $this->app->make(LaravelDebugbar::class);
+
+        static::assertSame($expected, $debugbar->isStorageOpen($request));
+    }
+
+    private function collectMetaDataForRequest(Request $request): array
+    {
+        /** @var LaravelDebugbar $debugbar */
+        $debugbar = $this->app->make(LaravelDebugbar::class);
+        $debugbar->setRequest($request);
+
+        return $debugbar->collectMetaData();
     }
 }

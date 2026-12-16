@@ -1,10 +1,12 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\DataCollector;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\Tests\Jobs\OrderShipped;
-use Barryvdh\Debugbar\Tests\Jobs\SendNotification;
-use Barryvdh\Debugbar\Tests\TestCase;
+namespace Fruitcake\LaravelDebugbar\Tests\DataCollector;
+
+use Fruitcake\LaravelDebugbar\Tests\Jobs\OrderShipped;
+use Fruitcake\LaravelDebugbar\Tests\Jobs\SendNotification;
+use Fruitcake\LaravelDebugbar\Tests\TestCase;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,33 +36,51 @@ class JobsCollectorTest extends TestCase
         /** @var \DebugBar\DataCollector\ObjectCountCollector $collector */
         $collector = debugbar()->getCollector('jobs');
         $collector->setXdebugLinkTemplate('');
+        $collector->setKeyMap([]);
+        $data = [];
 
-        $this->assertEquals(
-            ['data' => [], 'count' => 0, 'is_counter' => true],
-            $collector->collect()
+        static::assertEquals(
+            [
+                'data' => $data,
+                'count' => 0,
+                'is_counter' => true,
+                'key_map' => [],
+            ],
+            $collector->collect(),
         );
 
         OrderShipped::dispatch(1);
 
-        $this->assertEquals(
-            ['data' => [OrderShipped::class => 1], 'count' => 1, 'is_counter' => true],
-            $collector->collect()
+        $data[OrderShipped::class] = ['value' => 1];
+        static::assertEquals(
+            [
+                'data' => $data,
+                'count' => 1,
+                'is_counter' => true,
+                'key_map' => [],
+            ],
+            $collector->collect(),
         );
 
         dispatch(new SendNotification());
         dispatch(new SendNotification());
         dispatch(new SendNotification());
 
-        $this->assertEquals(
-            ['data' => [OrderShipped::class => 1, SendNotification::class => 3], 'count' => 4, 'is_counter' => true],
-            $collector->collect()
+        $data[SendNotification::class] = ['value' => 3];
+        static::assertEquals(
+            [
+                'data' => $data,
+                'count' => 4,
+                'is_counter' => true,
+                'key_map' => [],
+            ],
+            $collector->collect(),
         );
     }
 
     protected function createJobsTable()
     {
-        (new class extends Migration
-        {
+        (new class extends Migration {
             public function up()
             {
                 if (Schema::hasTable('jobs')) {

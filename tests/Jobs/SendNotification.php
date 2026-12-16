@@ -1,6 +1,8 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\Jobs;
+declare(strict_types=1);
+
+namespace Fruitcake\LaravelDebugbar\Tests\Jobs;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

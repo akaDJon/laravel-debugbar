@@ -1,7 +1,7 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\Models;
+declare(strict_types=1);
 
-class Person extends User
-{
-}
+namespace Fruitcake\LaravelDebugbar\Tests\Models;
+
+class Person extends User {}

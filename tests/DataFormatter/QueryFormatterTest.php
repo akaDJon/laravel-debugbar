@@ -1,9 +1,11 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\DataFormatter;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\DataFormatter\QueryFormatter;
-use Barryvdh\Debugbar\Tests\TestCase;
+namespace Fruitcake\LaravelDebugbar\Tests\DataFormatter;
+
+use DebugBar\DataFormatter\QueryFormatter;
+use Fruitcake\LaravelDebugbar\Tests\TestCase;
 
 class QueryFormatterTest extends TestCase
 {
@@ -17,8 +19,8 @@ class QueryFormatterTest extends TestCase
                 "Another ' string",
                 [
                     'nested',
-                    'array'
-                ]
+                    'array',
+                ],
             ],
         ];
 
@@ -26,7 +28,7 @@ class QueryFormatterTest extends TestCase
 
         $output = $queryFormatter->checkBindings($bindings);
 
-        $this->assertSame($output, ["some string", "[string,Another ' string,[nested,array]]"]);
+        static::assertSame($output, ["some string", "[string,Another ' string,[nested,array]]"]);
     }
 
     public function testItFormatsObjectBindings()
@@ -36,13 +38,13 @@ class QueryFormatterTest extends TestCase
 
         $bindings = [
             'some string',
-            $object
+            $object,
         ];
 
         $queryFormatter = new QueryFormatter();
 
         $output = $queryFormatter->checkBindings($bindings);
 
-        $this->assertSame($output, ['some string', '{"attribute1":"test"}']);
+        static::assertSame($output, ['some string', '{"attribute1":"test"}']);
     }
 }

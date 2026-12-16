@@ -1,21 +1,25 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\Facades\Debugbar;
-use Barryvdh\Debugbar\ServiceProvider;
+namespace Fruitcake\LaravelDebugbar\Tests;
+
+use Fruitcake\LaravelDebugbar\Facades\Debugbar;
+use Fruitcake\LaravelDebugbar\LaravelDebugbar;
+use Fruitcake\LaravelDebugbar\ServiceProvider;
 use Illuminate\Routing\Router;
 use Orchestra\Testbench\TestCase as Orchestra;
-use Barryvdh\Debugbar\Tests\Mocks\MockController;
-use Barryvdh\Debugbar\Tests\Mocks\MockViewComponent;
-use Barryvdh\Debugbar\Tests\Mocks\MockMiddleware;
+use Fruitcake\LaravelDebugbar\Tests\Mocks\MockController;
+use Fruitcake\LaravelDebugbar\Tests\Mocks\MockViewComponent;
+use Fruitcake\LaravelDebugbar\Tests\Mocks\MockMiddleware;
+use ReflectionObject;
 
 class TestCase extends Orchestra
 {
     /**
      * Get package providers.
      *
-     * @param  \Illuminate\Foundation\Application  $app
+     * @param \Illuminate\Foundation\Application $app
      *
      * @return array
      */
@@ -27,7 +31,7 @@ class TestCase extends Orchestra
     /**
      * Get package aliases.
      *
-     * @param  \Illuminate\Foundation\Application  $app
+     * @param \Illuminate\Foundation\Application $app
      *
      * @return array
      */
@@ -39,7 +43,7 @@ class TestCase extends Orchestra
     /**
      * Define environment setup.
      *
-     * @param  \Illuminate\Foundation\Application $app
+     * @param \Illuminate\Foundation\Application $app
      *
      * @return void
      */
@@ -47,16 +51,16 @@ class TestCase extends Orchestra
     {
         /** @var Router $router */
         $router = $app['router'];
+        $app['config']->set('debugbar.enabled', false);
         $app['config']->set('debugbar.hide_empty_tabs', false);
+        $app['config']->set('app.debug', true);
+        $app['env'] = 'local';
 
         $this->addWebRoutes($router);
         $this->addApiRoutes($router);
         $this->addViewPaths();
     }
 
-    /**
-     * @param Router $router
-     */
     protected function addWebRoutes(Router $router)
     {
         $router->get('web/plain', function () {
@@ -79,27 +83,32 @@ class TestCase extends Orchestra
             return '{"foo":"bar"}';
         });
 
-        $router->get('web/show', [ MockController::class, 'show' ]);
+        $router->get('web/show', [MockController::class, 'show']);
 
         $router->get('web/view', MockViewComponent::class);
 
         $router->post('web/mw')->middleware(MockMiddleware::class);
     }
 
-    /**
-     * @param Router $router
-     */
     protected function addApiRoutes(Router $router)
     {
         $router->get('api/ping', [
             'uses' => function () {
                 return response()->json(['status' => 'pong']);
-            }
+            },
         ]);
     }
 
     protected function addViewPaths()
     {
         config(['view.paths' => array_merge(config('view.paths'), [__DIR__ . '/resources/views'])]);
+    }
+
+    protected function resetStorageOpen(): void
+    {
+        $debugbar = app(LaravelDebugbar::class);
+        (new ReflectionObject($debugbar))
+            ->getProperty('storageOpen')
+            ->setValue($debugbar, null);
     }
 }

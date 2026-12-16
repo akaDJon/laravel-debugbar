@@ -1,8 +1,14 @@
 /.idea
-/build
 /vendor
 composer.phar
 composer.lock
 .DS_Store
 .phpunit*
 /tests/Browser
+/node_modules
+/build/phpstan
+/build/docs
+/build/report.junit.xml
+/site
+/docs/overrides/__pycache__/
+/docs/assets/dist

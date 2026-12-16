@@ -1,29 +1,28 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\DataCollector;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\Tests\TestCase;
+namespace Fruitcake\LaravelDebugbar\Tests\DataCollector;
+
+use Fruitcake\LaravelDebugbar\Tests\TestCase;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Arr;
 
 class QueryCollectorRuntimeDatabaseTest extends TestCase
 {
     protected function getEnvironmentSetUp($app)
     {
         $app['config']->set('database.default', null);
-
         $app['config']->set('database.connections', []);
+        $app['config']->set('debugbar.options.db.explain', false);
     }
 
     public function testCollectsQueriesFromRuntimeConnections()
     {
         if (version_compare($this->app->version(), '10', '<')) {
-            $this->markTestSkipped('This test is not compatible with Laravel 9.x and below');
+            static::markTestSkipped('This test is not compatible with Laravel 9.x and below');
         }
 
-        debugbar()->boot();
+        debugbar()->enable();
 
         /** @var Connection $connection */
         $connection = $this->app['db']->connectUsing(
@@ -39,9 +38,9 @@ class QueryCollectorRuntimeDatabaseTest extends TestCase
         /** @var \Debugbar\DataCollector\ExceptionsCollector $collector */
         $exceptions = debugbar()->getCollector('exceptions');
 
-        self::assertEmpty($exceptions->getExceptions());
+        static::assertEmpty($exceptions->getExceptions());
 
-        /** @var \Barryvdh\Debugbar\DataCollector\QueryCollector $collector */
+        /** @var \Fruitcake\LaravelDebugbar\DataCollector\QueryCollector $collector */
         $collector  = debugbar()->getCollector('queries');
 
         tap($collector->collect(), function (array $collection) {
@@ -53,7 +52,7 @@ class QueryCollectorRuntimeDatabaseTest extends TestCase
 
     public function testCollectsQueriesFromRuntimeConnectionsWithoutConnectUsing()
     {
-        debugbar()->boot();
+        debugbar()->enable();
 
         $this->app['config']->set('database.connections.dynamic-connection', [
             'driver' => 'sqlite',
@@ -70,9 +69,9 @@ class QueryCollectorRuntimeDatabaseTest extends TestCase
         /** @var \Debugbar\DataCollector\ExceptionsCollector $collector */
         $exceptions = debugbar()->getCollector('exceptions');
 
-        self::assertEmpty($exceptions->getExceptions());
+        static::assertEmpty($exceptions->getExceptions());
 
-        /** @var \Barryvdh\Debugbar\DataCollector\QueryCollector $collector */
+        /** @var \Fruitcake\LaravelDebugbar\DataCollector\QueryCollector $collector */
         $collector  = debugbar()->getCollector('queries');
 
         tap($collector->collect(), function (array $collection) {

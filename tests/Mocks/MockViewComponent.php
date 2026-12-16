@@ -1,6 +1,8 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\Mocks;
+declare(strict_types=1);
+
+namespace Fruitcake\LaravelDebugbar\Tests\Mocks;
 
 use Illuminate\View\InvokableComponentVariable;
 

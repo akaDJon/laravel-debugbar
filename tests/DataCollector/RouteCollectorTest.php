@@ -1,13 +1,17 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\DataCollector;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\Tests\TestCase;
+namespace Fruitcake\LaravelDebugbar\Tests\DataCollector;
+
+use DebugBar\DataFormatter\HtmlDataFormatter;
+use Fruitcake\LaravelDebugbar\DataCollector\RouteCollector;
+use Fruitcake\LaravelDebugbar\Tests\TestCase;
 use DebugBar\DataCollector\DataCollector;
 
 class RouteCollectorTest extends TestCase
 {
-    /** @var \Barryvdh\Debugbar\DataCollector\RouteCollector $collector */
+    /** @var \Fruitcake\LaravelDebugbar\DataCollector\RouteCollector $collector */
     private DataCollector $routeCollector;
     protected function setUp(): void
     {
@@ -27,39 +31,43 @@ class RouteCollectorTest extends TestCase
     public function testItCollectsRouteUri()
     {
         $this->get('web/html');
-        $this->assertSame('GET web/html', $this->routeCollector->collect()['uri']);
+        static::assertSame('GET web/html', $this->routeCollector->collect()['uri']);
 
         $this->call('POST', 'web/mw');
-        $this->assertSame('POST web/mw', $this->routeCollector->collect()['uri']);
+        static::assertSame('POST web/mw', $this->routeCollector->collect()['uri']);
     }
 
     /**
      * @dataProvider controllerData
      */
-    public function testItCollectsWithControllerHandler($controller, $file)
+    public function testItCollectsWithControllerHandler($controller, $file, $url)
     {
         $this->get('web/show');
 
         $collected = $this->routeCollector->collect();
 
-        $this->assertNotEmpty($collected);
-        $this->assertArrayHasKey('file', $collected);
-        $this->assertArrayHasKey('controller', $collected);
-        $this->assertStringContainsString($file, $collected['file']);
-        $this->assertStringContainsString($controller, $collected['controller']);
+        static::assertNotEmpty($collected);
+        static::assertArrayHasKey('file', $collected);
+        static::assertArrayHasKey('controller', $collected);
+        static::assertStringContainsString($file, $collected['file']['value']);
+        static::assertStringContainsString($url, $collected['file']['xdebug_link']['url']);
+        static::assertStringContainsString($controller, $collected['controller']['value']);
+        static::assertStringContainsString($url, $collected['controller']['xdebug_link']['url']);
     }
 
     /**
      * @dataProvider viewComponentData
      */
-    public function testItCollectsWithViewComponentHandler($controller, $file)
+    public function testItCollectsWithViewComponentHandler($controller, $file, $url)
     {
         $this->get('web/view');
 
         $collected = $this->routeCollector->collect();
 
-        $this->assertStringContainsString($file, $collected['file']);
-        $this->assertStringContainsString($controller, $collected['controller']);
+        static::assertStringContainsString($file, $collected['file']['value']);
+        static::assertStringContainsString($url, $collected['file']['xdebug_link']['url']);
+        static::assertStringContainsString($controller, $collected['controller']['value']);
+        static::assertStringContainsString($url, $collected['controller']['xdebug_link']['url']);
     }
 
     /**
@@ -67,15 +75,17 @@ class RouteCollectorTest extends TestCase
      */
     public function testItCollectsWithClosureHandler($file)
     {
+        RouteCollector::setDefaultDataFormatter(new HtmlDataFormatter());
+
         $this->get('web/html');
 
         $collected = $this->routeCollector->collect();
 
-        $this->assertNotEmpty($collected);
-        $this->assertArrayHasKey('uses', $collected);
-        $this->assertArrayHasKey('file', $collected);
-        $this->assertStringContainsString($file, $collected['uses']);
-        $this->assertStringContainsString($file, $collected['file']);
+        static::assertNotEmpty($collected);
+        static::assertArrayHasKey('uses', $collected);
+        static::assertArrayHasKey('file', $collected);
+        static::assertStringContainsString('Closure', $collected['uses']);
+        static::assertStringContainsString($file, $collected['file']['value']);
     }
 
     public function testItCollectsMiddleware()
@@ -84,24 +94,26 @@ class RouteCollectorTest extends TestCase
 
         $collected = $this->routeCollector->collect();
 
-        $this->assertNotEmpty($collected);
-        $this->assertArrayHasKey('middleware', $collected);
-        $this->assertStringContainsString('MockMiddleware', $collected['middleware']);
+        static::assertNotEmpty($collected);
+        static::assertArrayHasKey('middleware', $collected);
+        static::assertStringContainsString('MockMiddleware', $collected['middleware']);
     }
 
     public static function controllerData()
     {
-        $filePath = urlencode(str_replace('\\', '/', realpath(__DIR__ . '/../Mocks/MockController.php')));
+        $filePath = rawurlencode(str_replace('\\', '/', realpath(__DIR__ . '/../Mocks/MockController.php')));
         return [['MockController@show',
-                 sprintf('phpstorm://open?file=%s', $filePath)
+            'MockController.php',
+            sprintf('phpstorm://open?file=%s', $filePath),
         ]];
     }
 
     public static function viewComponentData()
     {
-        $filePath = urlencode(str_replace('\\', '/', realpath(__DIR__ . '/../Mocks/MockViewComponent.php')));
+        $filePath = rawurlencode(str_replace('\\', '/', realpath(__DIR__ . '/../Mocks/MockViewComponent.php')));
         return [['MockViewComponent@render',
-                 sprintf('phpstorm://open?file=%s', $filePath)
+            'MockViewComponent.php',
+            sprintf('phpstorm://open?file=%s', $filePath),
         ]];
     }
 

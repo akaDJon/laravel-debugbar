@@ -1,8 +1,10 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\DataCollector;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\Tests\TestCase;
+namespace Fruitcake\LaravelDebugbar\Tests\DataCollector;
+
+use Fruitcake\LaravelDebugbar\Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 
@@ -15,16 +17,16 @@ class ViewCollectorTest extends TestCase
 
         debugbar()->boot();
 
-        /** @var \Barryvdh\Debugbar\DataCollector\ViewCollector $collector */
+        /** @var \Fruitcake\LaravelDebugbar\DataCollector\ViewCollector $collector */
         $collector = debugbar()->getCollector('views');
         $collector->addView(
-            view('dashboard')
+            view('dashboard'),
         );
 
         tap(Arr::first($collector->collect()['templates']), function (array $template) {
             $this->assertEquals(
-                'phpstorm://open?file=' . urlencode(str_replace('\\', '/', realpath(__DIR__ . '/../resources/views/dashboard.blade.php'))) . '&line=1',
-                $template['xdebug_link']['url']
+                'phpstorm://open?file=' . rawurlencode(str_replace('\\', '/', realpath(__DIR__ . '/../resources/views/dashboard.blade.php'))) . '&line=1',
+                $template['xdebug_link']['url'],
             );
         });
     }

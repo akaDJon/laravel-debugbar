@@ -1,6 +1,8 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\Models;
+declare(strict_types=1);
+
+namespace Fruitcake\LaravelDebugbar\Tests\Models;
 
 use Illuminate\Foundation\Auth\User as Model;
 

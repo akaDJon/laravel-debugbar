@@ -1,9 +1,11 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\Facades\Debugbar;
-use Barryvdh\Debugbar\ServiceProvider;
+namespace Fruitcake\LaravelDebugbar\Tests;
+
+use Fruitcake\LaravelDebugbar\Facades\Debugbar;
+use Fruitcake\LaravelDebugbar\ServiceProvider;
 
 class BrowserTestCase extends \Orchestra\Testbench\Dusk\TestCase
 {
@@ -13,7 +15,7 @@ class BrowserTestCase extends \Orchestra\Testbench\Dusk\TestCase
     /**
      * Get package providers.
      *
-     * @param  \Illuminate\Foundation\Application  $app
+     * @param \Illuminate\Foundation\Application $app
      *
      * @return array
      */
@@ -25,7 +27,7 @@ class BrowserTestCase extends \Orchestra\Testbench\Dusk\TestCase
     /**
      * Get package aliases.
      *
-     * @param  \Illuminate\Foundation\Application  $app
+     * @param \Illuminate\Foundation\Application $app
      *
      * @return array
      */

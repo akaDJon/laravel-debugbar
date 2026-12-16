@@ -1,9 +1,13 @@
 <?php
 
-namespace Barryvdh\Debugbar\Tests\DataCollector;
+declare(strict_types=1);
 
-use Barryvdh\Debugbar\Tests\Models\User;
-use Barryvdh\Debugbar\Tests\TestCase;
+namespace Fruitcake\LaravelDebugbar\Tests\DataCollector;
+
+use Fruitcake\LaravelDebugbar\Tests\Models\Person;
+use Fruitcake\LaravelDebugbar\Tests\Models\User;
+use Fruitcake\LaravelDebugbar\Tests\TestCase;
+use DebugBar\DataFormatter\DataFormatter;
 use Illuminate\Support\Facades\Gate;
 
 class GateCollectorTest extends TestCase
@@ -12,9 +16,9 @@ class GateCollectorTest extends TestCase
     {
         debugbar()->boot();
 
-        /** @var \Barryvdh\Debugbar\DataCollector\GateCollector $collector */
+        /** @var \Fruitcake\LaravelDebugbar\DataCollector\GateCollector $collector */
         $collector = debugbar()->getCollector('gate');
-        $collector->useHtmlVarDumper(false);
+        $collector->setDataFormatter(new DataFormatter());
 
         $user = new User([
             'id' => 1,
@@ -23,29 +27,96 @@ class GateCollectorTest extends TestCase
             'password' => 'password',
         ]);
 
-        $user->can('test');
+        $user->can('view', $user);
 
         Gate::before(function ($user, $ability, $result, $arguments = []) {
             return true;
         });
 
-        $user->can('test');
+        $user->can('view', $user);
 
         $collect = $collector->collect();
-        $this->assertEquals(2, $collect['count']);
+        static::assertEquals(2, $collect['count']);
 
         $gateError = $collect['messages'][0];
-        $this->assertEquals('error', $gateError['label']);
-        $this->assertEquals(
-            '[ability => test, target => null, result => null, user => 1, arguments => []]',
-            $gateError['message']
+        static::assertEquals('error', $gateError['label']);
+        static::assertEquals(
+            'view Fruitcake\LaravelDebugbar\Tests\Models\User(id=1)',
+            $gateError['message'],
+        );
+        static::assertEquals(
+            [
+                'ability' => 'view',
+                'target' => 'Fruitcake\LaravelDebugbar\Tests\Models\User(id=1)',
+                'result' => 'NULL',
+                'user' => '1',
+                'arguments' => 'array:1 [
+  0 =&gt; &quot;Fruitcake\LaravelDebugbar\Tests\Models\User(id=1)&quot;
+]',
+            ],
+            $gateError['context']
         );
 
         $gateSuccess = $collect['messages'][1];
-        $this->assertEquals('success', $gateSuccess['label']);
-        $this->assertEquals(
-            '[ability => test, target => null, result => true, user => 1, arguments => []]',
-            $gateSuccess['message']
+        static::assertEquals('success', $gateSuccess['label']);
+        static::assertEquals(
+            'view Fruitcake\LaravelDebugbar\Tests\Models\User(id=1)',
+            $gateSuccess['message'],
+        );
+        static::assertEquals(
+            $gateSuccess['context'],
+            [
+                'ability' => 'view',
+                'target' => 'Fruitcake\LaravelDebugbar\Tests\Models\User(id=1)',
+                'result' => 'true',
+                'user' => '1',
+                'arguments' => 'array:1 [
+  0 =&gt; &quot;Fruitcake\LaravelDebugbar\Tests\Models\User(id=1)&quot;
+]',
+            ],
+        );
+    }
+
+    public function testItCollectsGateChecksWithAClassNameTarget()
+    {
+        debugbar()->boot();
+
+        /** @var \Fruitcake\LaravelDebugbar\DataCollector\GateCollector $collector */
+        $collector = debugbar()->getCollector('gate');
+        $collector->setDataFormatter(new DataFormatter());
+
+        $user = new User([
+            'id' => 1,
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password',
+        ]);
+
+        $person = new Person(['id' => 2]);
+
+        $user->can('create', [Person::class, $person]);
+
+        $collect = $collector->collect();
+        static::assertEquals(1, $collect['count']);
+
+        $gateError = $collect['messages'][0];
+        static::assertEquals('error', $gateError['label']);
+        static::assertEquals(
+            'create Fruitcake\LaravelDebugbar\Tests\Models\Person',
+            $gateError['message'],
+        );
+        static::assertEquals(
+            [
+                'ability' => 'create',
+                'target' => 'Fruitcake\LaravelDebugbar\Tests\Models\Person',
+                'result' => 'NULL',
+                'user' => '1',
+                'arguments' => 'array:2 [
+  0 =&gt; &quot;Fruitcake\LaravelDebugbar\Tests\Models\Person&quot;
+  1 =&gt; &quot;Fruitcake\LaravelDebugbar\Tests\Models\Person(id=2)&quot;
+]',
+            ],
+            $gateError['context']
         );
     }
 }
