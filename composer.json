@@ -1,6 +1,6 @@
 {
     "name": "akadjon/laravel-debugbar",
-    "version": "3.15.4.2",
+    "version": "3.15.4.3",
     "description": "PHP Debugbar integration for Laravel",
     "keywords": [
         "laravel",
